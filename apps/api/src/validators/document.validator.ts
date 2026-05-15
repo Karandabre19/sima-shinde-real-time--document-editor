@@ -10,7 +10,7 @@ export const createDocumentSchema = z.object({
       .max(100, "Title must be at most 100 characters"),
     ownerId: z.string({
       error: "Owner id is required",
-    }),
+    }).uuid("Owner id must be a valid user id"),
   }),
 });
 
@@ -63,6 +63,35 @@ export const updateDocumentTitleSchema = z.object({
   }),
 });
 
+export const shareDocumentSchema = z.object({
+  params: z.object({
+    id: z
+      .string({
+        error: "Document id is required",
+      })
+      .min(1, "Document id is required"),
+  }),
+  body: z.object({
+    email: z
+      .string({
+        error: "Collaborator email is required",
+      })
+      .email("Collaborator email must be valid"),
+    role: z.literal("editor").default("editor"),
+  }),
+});
+
+export const collaboratorParamsSchema = z.object({
+  params: z.object({
+    id: z
+      .string({
+        error: "Document id is required",
+      })
+      .min(1, "Document id is required"),
+    userId: z.uuid("Collaborator user id must be valid"),
+  }),
+});
+
 export const documentParamsSchema = z.object({
   params: z.object({
     id: z
@@ -85,4 +114,8 @@ export type UpdateDocumentInput = z.infer<
 export type UpdateDocumentTitleInput = z.infer<
   typeof updateDocumentTitleSchema
 >["body"];
+export type ShareDocumentInput = z.infer<typeof shareDocumentSchema>["body"];
 export type DocumentParams = z.infer<typeof documentParamsSchema>["params"];
+export type CollaboratorParams = z.infer<
+  typeof collaboratorParamsSchema
+>["params"];

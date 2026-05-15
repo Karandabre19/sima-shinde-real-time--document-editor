@@ -4,6 +4,7 @@ type LastSavedAt = string | null;
 
 export interface DocumentStoreState {
   currentDocumentId: string | null;
+  ownerId: string | null;
   title: string;
   content: string;
   activeUsers: string[];
@@ -14,6 +15,7 @@ export interface DocumentStoreState {
 
 export interface SetDocumentPayload {
   documentId: string;
+  ownerId: string;
   title: string;
   content: string;
 }
@@ -33,6 +35,7 @@ export type DocumentStore = DocumentStoreState & DocumentStoreActions;
 
 const initialDocumentState: DocumentStoreState = {
   currentDocumentId: null,
+  ownerId: null,
   title: "",
   content: "",
   activeUsers: [],
@@ -44,9 +47,10 @@ const initialDocumentState: DocumentStoreState = {
 export const useDocumentStore = create<DocumentStore>((set) => ({
   ...initialDocumentState,
 
-  setDocument: ({ documentId, title, content }) =>
+  setDocument: ({ documentId, ownerId, title, content }) =>
     set(() => ({
       currentDocumentId: documentId,
+      ownerId,
       title,
       content,
       activeUsers: [],

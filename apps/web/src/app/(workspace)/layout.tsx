@@ -15,7 +15,7 @@ export default function WorkspaceLayout({ children }: WorkspaceLayoutProps) {
       <div className="min-h-screen bg-neutral-50 text-neutral-950">
         <WorkspaceSidebar />
 
-        <main className="min-h-screen min-w-0 lg:pl-72">
+        <main className="min-h-dvh min-w-0 md:pl-20 xl:pl-72">
           <div className="min-h-screen">{children}</div>
         </main>
       </div>

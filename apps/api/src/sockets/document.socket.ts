@@ -7,8 +7,12 @@ import type {
   UserLeftPayload,
 } from "@repo/types/document";
 import type { Server as SocketServer } from "socket.io";
+import type { AuthenticatedUser } from "../auth/supabase-auth";
 import {
-  getDocumentById,
+  canAccessDocument,
+  ensureUserRecord,
+  getAccessibleDocumentById,
+  getDocumentOwnerId,
   updateDocumentContent,
 } from "../services/document.service";
 
@@ -20,14 +24,17 @@ const socketPresenceBySocketId = new Map<string, Map<string, string>>();
 const getDocumentRoomName = (documentId: string): string =>
   `document:${documentId}`;
 
+const getAuthenticatedSocketUser = (socketData: {
+  authenticatedUser?: AuthenticatedUser;
+}): AuthenticatedUser | null => {
+  return socketData.authenticatedUser ?? null;
+};
+
 const getActiveUsers = (documentId: string): string[] => {
   return Array.from(activeSocketsByDocument.get(documentId)?.keys() ?? []);
 };
 
-const broadcastActiveUsers = (
-  io: SocketServer,
-  documentId: string,
-): void => {
+const broadcastActiveUsers = (io: SocketServer, documentId: string): void => {
   const payload: RoomUsersPayload = {
     documentId,
     users: getActiveUsers(documentId),
@@ -177,17 +184,38 @@ export const registerDocumentSocketHandlers = (io: SocketServer): void => {
       const roomName = getDocumentRoomName(documentId);
 
       try {
-        const document = await getDocumentById(documentId);
+        const authenticatedUser = getAuthenticatedSocketUser(socket.data);
+
+        if (!authenticatedUser) {
+          socket.emit("document:error", {
+            message: "Authentication is required",
+            documentId,
+          });
+
+          return;
+        }
+
+        await ensureUserRecord(authenticatedUser);
+
+        const document = await getAccessibleDocumentById(
+          documentId,
+          authenticatedUser.id,
+        );
 
         if (!document) {
-          console.warn("Document load failed: document not found", {
+          const ownerId = await getDocumentOwnerId(documentId);
+
+          console.warn("Document load failed: access denied", {
             username,
             documentId,
+            userId: authenticatedUser.id,
             socketId: socket.id,
           });
 
           socket.emit("document:error", {
-            message: "Document not found",
+            message: ownerId
+              ? "You do not have access to this document"
+              : "Document not found",
             documentId,
           });
 
@@ -205,6 +233,7 @@ export const registerDocumentSocketHandlers = (io: SocketServer): void => {
         console.log("Document loaded for socket", {
           username,
           documentId,
+          userId: authenticatedUser.id,
           socketId: socket.id,
         });
 
@@ -266,22 +295,71 @@ export const registerDocumentSocketHandlers = (io: SocketServer): void => {
     });
 
     socket.on("document:update", (payload: DocumentUpdatePayload) => {
-      const { documentId, content, username } = payload;
-      const roomName = getDocumentRoomName(documentId);
+      void (async () => {
+        const { documentId, content, username } = payload;
+        const roomName = getDocumentRoomName(documentId);
 
-      console.log("Realtime document update received", {
-        username,
-        documentId,
-        socketId: socket.id,
-      });
+        try {
+          const authenticatedUser = getAuthenticatedSocketUser(socket.data);
 
-      socket.to(roomName).emit("document:updated", {
-        documentId,
-        content,
-        updatedBy: username,
-      });
+          if (!authenticatedUser) {
+            socket.emit("document:error", {
+              message: "Authentication is required",
+              documentId,
+            });
 
-      scheduleDocumentAutosave(io, payload, socket.id);
+            return;
+          }
+
+          const hasAccess = await canAccessDocument(
+            documentId,
+            authenticatedUser.id,
+          );
+
+          if (!hasAccess) {
+            console.warn("Realtime document update rejected: access denied", {
+              username,
+              documentId,
+              userId: authenticatedUser.id,
+              socketId: socket.id,
+            });
+
+            socket.emit("document:error", {
+              message: "You do not have access to edit this document",
+              documentId,
+            });
+
+            return;
+          }
+
+          console.log("Realtime document update received", {
+            username,
+            documentId,
+            userId: authenticatedUser.id,
+            socketId: socket.id,
+          });
+
+          socket.to(roomName).emit("document:updated", {
+            documentId,
+            content,
+            updatedBy: username,
+          });
+
+          scheduleDocumentAutosave(io, payload, socket.id);
+        } catch (error) {
+          console.error("Realtime document update failed", {
+            username,
+            documentId,
+            socketId: socket.id,
+            error,
+          });
+
+          socket.emit("document:error", {
+            message: "Failed to update document",
+            documentId,
+          });
+        }
+      })();
     });
 
     socket.on("disconnect", () => {

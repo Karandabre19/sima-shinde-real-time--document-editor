@@ -1,3 +1,58 @@
+# Realtime Document Editor
+
+## Local Setup
+
+Install dependencies from the repository root:
+
+```sh
+pnpm install
+```
+
+Create local environment files:
+
+```sh
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env.local
+```
+
+Update the copied env files with your real database and Supabase values.
+
+For the API:
+
+- `PORT` is the backend port, normally `3001`.
+- `CLIENT_URL` must match the frontend URL. If Next.js starts on `3002`, set `CLIENT_URL=http://localhost:3002`.
+
+For the web app:
+
+- `NEXT_PUBLIC_API_URL` should point to the API, normally `http://localhost:3001`.
+- `NEXT_PUBLIC_SOCKET_URL` should also point to the API Socket.IO server, normally `http://localhost:3001`.
+
+Generate the Prisma client:
+
+```sh
+pnpm --filter api prisma:generate
+```
+
+If you use the local Prisma Postgres URL from `apps/api/.env`, keep the local database running in a separate terminal:
+
+```sh
+npm run db:dev
+```
+
+Then push the Prisma schema to that running database:
+
+```sh
+npm run db:push
+```
+
+Start the project:
+
+```sh
+npm run dev
+```
+
+The API `dev` script also runs `prisma generate` automatically before starting, so fresh clones do not need generated Prisma files committed to Git.
+
 # Turborepo starter
 
 This Turborepo starter is maintained by the Turborepo core team.

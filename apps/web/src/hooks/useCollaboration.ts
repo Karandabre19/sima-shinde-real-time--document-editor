@@ -70,11 +70,14 @@ export const useCollaboration = ({
       updatedBy?: string;
     }) => {
       if (editor.isDestroyed) {
-        console.info("Collaboration incoming content skipped because editor is destroyed", {
-          documentId,
-          source,
-          updatedBy,
-        });
+        console.info(
+          "Collaboration incoming content skipped because editor is destroyed",
+          {
+            documentId,
+            source,
+            updatedBy,
+          },
+        );
 
         return;
       }
@@ -82,12 +85,15 @@ export const useCollaboration = ({
       const currentContent = editor.getHTML();
 
       if (currentContent === content) {
-        console.info("Collaboration incoming content skipped because content is identical", {
-          documentId,
-          source,
-          updatedBy,
-          contentLength: content.length,
-        });
+        console.info(
+          "Collaboration incoming content skipped because content is identical",
+          {
+            documentId,
+            source,
+            updatedBy,
+            contentLength: content.length,
+          },
+        );
 
         return;
       }
@@ -109,7 +115,11 @@ export const useCollaboration = ({
         setRemoteEditorContent(editor, content);
 
         if (shouldRestoreSelection && !editor.isDestroyed) {
-          restoreSelection(editor, previousSelection.from, previousSelection.to);
+          restoreSelection(
+            editor,
+            previousSelection.from,
+            previousSelection.to,
+          );
         }
 
         updateContent(content);
@@ -134,10 +144,13 @@ export const useCollaboration = ({
       });
 
       if (payload.documentId !== documentId) {
-        console.info("Collaboration document load skipped for another document", {
-          currentDocumentId: documentId,
-          incomingDocumentId: payload.documentId,
-        });
+        console.info(
+          "Collaboration document load skipped for another document",
+          {
+            currentDocumentId: documentId,
+            incomingDocumentId: payload.documentId,
+          },
+        );
 
         return;
       }
@@ -159,19 +172,13 @@ export const useCollaboration = ({
       });
 
       if (payload.documentId !== documentId) {
-        console.info("Collaboration remote update skipped for another document", {
-          currentDocumentId: documentId,
-          incomingDocumentId: payload.documentId,
-        });
-
-        return;
-      }
-
-      if (payload.updatedBy === username) {
-        console.info("Collaboration remote update skipped for same username", {
-          documentId,
-          username,
-        });
+        console.info(
+          "Collaboration remote update skipped for another document",
+          {
+            currentDocumentId: documentId,
+            incomingDocumentId: payload.documentId,
+          },
+        );
 
         return;
       }
@@ -199,11 +206,14 @@ export const useCollaboration = ({
       const content = currentEditor.getHTML();
 
       if (lastEmittedContentRef.current === content) {
-        console.info("Collaboration local update skipped because content was already emitted", {
-          documentId,
-          username,
-          contentLength: content.length,
-        });
+        console.info(
+          "Collaboration local update skipped because content was already emitted",
+          {
+            documentId,
+            username,
+            contentLength: content.length,
+          },
+        );
 
         return;
       }

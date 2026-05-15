@@ -5,6 +5,10 @@
   "main": "server.ts",
   "scripts": {
     "dev": "tsx watch server.ts",
+    "postinstall": "prisma generate",
+    "db:dev": "prisma dev",
+    "prisma:generate": "prisma generate",
+    "db:push": "prisma db push",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {

@@ -30,7 +30,7 @@ const editorExtensions = [
 ];
 
 const toolbarButtonClass =
-  "inline-flex size-9 items-center justify-center rounded-md border border-transparent text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 disabled:pointer-events-none disabled:opacity-40";
+  "inline-flex size-10 shrink-0 items-center justify-center rounded-md border border-transparent text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 disabled:pointer-events-none disabled:opacity-40 sm:size-9";
 
 type EditorProps = {
   documentId: string;
@@ -65,7 +65,7 @@ export function Editor({ documentId, username, onContentChange }: EditorProps) {
     editorProps: {
       attributes: {
         class:
-          "min-h-[70vh] w-full outline-none text-base leading-8 text-neutral-950 sm:text-lg sm:leading-9 [&_h1]:mb-6 [&_h1]:mt-10 [&_h1]:text-4xl [&_h1]:font-semibold [&_h1]:leading-tight [&_h2]:mb-4 [&_h2]:mt-8 [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:leading-tight [&_p]:my-4 [&_strong]:font-semibold [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-7 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-7 [&_li]:my-1 [&_.is-editor-empty:first-child::before]:pointer-events-none [&_.is-editor-empty:first-child::before]:float-left [&_.is-editor-empty:first-child::before]:h-0 [&_.is-editor-empty:first-child::before]:text-neutral-400 [&_.is-editor-empty:first-child::before]:content-[attr(data-placeholder)]",
+          "min-h-[58dvh] w-full break-words outline-none text-[1.0625rem] leading-8 text-neutral-950 sm:min-h-[64vh] sm:text-lg sm:leading-9 [&_h1]:mb-5 [&_h1]:mt-8 [&_h1]:text-3xl [&_h1]:font-semibold [&_h1]:leading-tight sm:[&_h1]:mb-6 sm:[&_h1]:mt-10 sm:[&_h1]:text-4xl [&_h2]:mb-4 [&_h2]:mt-7 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:leading-tight sm:[&_h2]:mt-8 sm:[&_h2]:text-2xl [&_p]:my-4 [&_strong]:font-semibold [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-6 sm:[&_ul]:pl-7 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-6 sm:[&_ol]:pl-7 [&_li]:my-1 [&_.is-editor-empty:first-child::before]:pointer-events-none [&_.is-editor-empty:first-child::before]:float-left [&_.is-editor-empty:first-child::before]:h-0 [&_.is-editor-empty:first-child::before]:text-neutral-400 [&_.is-editor-empty:first-child::before]:content-[attr(data-placeholder)]",
         spellcheck: "true",
       },
     },
@@ -114,9 +114,9 @@ export function Editor({ documentId, username, onContentChange }: EditorProps) {
   };
 
   return (
-    <section className="min-h-screen bg-neutral-50 text-neutral-950">
-      <div className="mx-auto flex min-h-screen w-full max-w-5xl flex-col px-4 py-4 sm:px-6 lg:px-8">
-        <div className="sticky top-0 z-10 flex items-center gap-1 border-b border-neutral-200 bg-neutral-50/95 py-3 backdrop-blur">
+    <section className="bg-neutral-50 text-neutral-950">
+      <div className="mx-auto flex min-h-[calc(100dvh-var(--workspace-header,0rem)-var(--document-header,0rem))] w-full max-w-5xl flex-col px-3 py-3 sm:px-6 sm:py-4 lg:px-8">
+        <div className="sticky top-[calc(var(--workspace-header,0rem)+var(--document-header,0rem))] z-10 -mx-3 flex items-center gap-1 overflow-x-auto border-b border-neutral-200 bg-neutral-50/95 px-3 py-2 backdrop-blur [scrollbar-width:none] sm:mx-0 sm:px-0 sm:py-3 [&::-webkit-scrollbar]:hidden">
           <button
             type="button"
             className={toolbarButtonClass}
@@ -204,7 +204,7 @@ export function Editor({ documentId, username, onContentChange }: EditorProps) {
         </div>
 
         <main
-          className="flex flex-1 cursor-text flex-col px-1 py-10 sm:px-4 lg:px-8"
+          className="flex flex-1 cursor-text flex-col px-1 py-7 sm:px-4 sm:py-10 lg:px-8"
           onClick={focusEditor}
         >
           <EditorContent editor={editor} />

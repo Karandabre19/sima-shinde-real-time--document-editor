@@ -6,22 +6,23 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { documentApi } from "@/features/documents/api/document.api";
+import { useAuth } from "@/providers/AuthProvider";
 
-const TEMPORARY_OWNER_ID = "a5d8434a-0677-44e3-a2bf-7c70e60b4b39";
 const MAX_TITLE_LENGTH = 100;
 
 type CreateDocumentModalProps = {
-  ownerId?: string;
   triggerLabel?: string;
+  iconOnly?: boolean;
   className?: string;
 };
 
 export function CreateDocumentModal({
-  ownerId = TEMPORARY_OWNER_ID,
   triggerLabel = "Create Document",
+  iconOnly = false,
   className = "",
 }: CreateDocumentModalProps) {
   const router = useRouter();
+  const { user } = useAuth();
   const titleInputRef = useRef<HTMLInputElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [title, setTitle] = useState("");
@@ -75,13 +76,18 @@ export function CreateDocumentModal({
       return;
     }
 
+    if (!user?.id) {
+      setErrorMessage("You must be signed in to create a document.");
+      return;
+    }
+
     try {
       setIsSubmitting(true);
       setErrorMessage(null);
 
       const response = await documentApi.createDocument({
         title: trimmedTitle,
-        ownerId,
+        ownerId: user.id,
       });
 
       router.push(`/documents/${response.data.id}`);
@@ -215,11 +221,12 @@ export function CreateDocumentModal({
     <>
       <button
         type="button"
+        aria-label={triggerLabel}
         className={`inline-flex items-center justify-center gap-2 rounded-md bg-neutral-950 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 ${className}`}
         onClick={openModal}
       >
         <Plus className="size-4" aria-hidden="true" />
-        {triggerLabel}
+        {iconOnly ? <span className="sr-only">{triggerLabel}</span> : triggerLabel}
       </button>
 
       {isOpen ? createPortal(modalContent, document.body) : null}

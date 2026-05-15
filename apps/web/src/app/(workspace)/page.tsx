@@ -19,6 +19,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import CreateDocumentModal from "@/components/CreateDocumentModal";
 import { documentApi } from "@/features/documents/api/document.api";
+import { useAuth } from "@/providers/AuthProvider";
 import { exportAsMarkdown } from "@/utils/document-export";
 
 type DashboardStatus = "loading" | "ready" | "error";
@@ -29,9 +30,10 @@ const documentActions: Array<{
   label: string;
   value: DocumentAction;
   icon: typeof Pencil;
+  ownerOnly?: boolean;
 }> = [
-  { label: "Rename", value: "rename", icon: Pencil },
-  { label: "Delete", value: "delete", icon: Trash2 },
+  { label: "Rename", value: "rename", icon: Pencil, ownerOnly: true },
+  { label: "Delete", value: "delete", icon: Trash2, ownerOnly: true },
   { label: "Download", value: "download", icon: Download },
   { label: "Duplicate", value: "duplicate", icon: Copy },
 ];
@@ -88,14 +90,14 @@ function WorkspaceHeader({
   onSearchChange: (value: string) => void;
 }) {
   return (
-    <header className="sticky top-0 z-20 border-b border-neutral-200 bg-neutral-50/95 backdrop-blur">
-      <div className="flex flex-col gap-4 px-4 py-4 sm:px-6 lg:px-8">
+    <header className="sticky top-[65px] z-20 border-b border-neutral-200 bg-neutral-50/95 backdrop-blur md:top-0">
+      <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 px-4 py-4 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-sm font-medium text-neutral-500">
               Personal workspace
             </p>
-            <h1 className="text-2xl font-semibold tracking-tight text-neutral-950">
+            <h1 className="text-2xl font-semibold tracking-tight text-neutral-950 sm:text-3xl">
               Documents
             </h1>
           </div>
@@ -103,7 +105,7 @@ function WorkspaceHeader({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              className="inline-flex size-10 items-center justify-center rounded-md border border-neutral-200 bg-white text-neutral-700 transition-colors hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 disabled:pointer-events-none disabled:opacity-60"
+              className="inline-flex size-11 items-center justify-center rounded-md border border-neutral-200 bg-white text-neutral-700 transition-colors hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 disabled:pointer-events-none disabled:opacity-60 sm:size-10"
               aria-label="Refresh documents"
               disabled={status === "loading"}
               onClick={onRefresh}
@@ -118,7 +120,7 @@ function WorkspaceHeader({
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-3 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-3 shadow-sm lg:flex-row lg:items-center lg:justify-between">
           <label className="relative block flex-1">
             <span className="sr-only">Search documents</span>
             <Search
@@ -128,18 +130,18 @@ function WorkspaceHeader({
             <input
               type="search"
               value={searchQuery}
-              className="h-10 w-full rounded-md border border-neutral-200 bg-neutral-50 pl-9 pr-3 text-sm text-neutral-950 outline-none transition-colors placeholder:text-neutral-400 focus:border-neutral-400 focus:bg-white focus:ring-2 focus:ring-neutral-950/10"
+              className="h-11 w-full rounded-md border border-neutral-200 bg-neutral-50 pl-9 pr-3 text-base text-neutral-950 outline-none transition-colors placeholder:text-neutral-400 focus:border-neutral-400 focus:bg-white focus:ring-2 focus:ring-neutral-950/10 sm:text-sm"
               placeholder="Search documents..."
               onChange={(event) => onSearchChange(event.target.value)}
             />
           </label>
 
-          <div className="flex items-center gap-2 text-sm text-neutral-500">
-            <span className="inline-flex items-center gap-2 rounded-md bg-neutral-50 px-3 py-2">
+          <div className="flex flex-wrap items-center gap-2 text-sm text-neutral-500">
+            <span className="inline-flex min-h-10 items-center gap-2 rounded-md bg-neutral-50 px-3 py-2">
               <span className="size-2 rounded-full bg-emerald-500" />
               {documentCount} documents
             </span>
-            <span className="hidden rounded-md bg-neutral-50 px-3 py-2 sm:inline">
+            <span className="hidden min-h-10 rounded-md bg-neutral-50 px-3 py-2 sm:inline-flex sm:items-center">
               Live autosave enabled
             </span>
           </div>
@@ -151,20 +153,26 @@ function WorkspaceHeader({
 
 function DocumentActionMenu({
   document,
+  isOwner,
   isOpen,
   onToggle,
   onAction,
 }: {
   document: Document;
+  isOwner: boolean;
   isOpen: boolean;
   onToggle: () => void;
   onAction: (action: DocumentAction, document: Document) => void;
 }) {
+  const visibleActions = documentActions.filter(
+    (action) => !action.ownerOnly || isOwner,
+  );
+
   return (
     <div className="relative">
       <button
         type="button"
-        className="inline-flex size-8 items-center justify-center rounded-md text-neutral-500 opacity-100 transition-colors hover:bg-neutral-100 hover:text-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 sm:opacity-0 sm:group-hover:opacity-100"
+        className="inline-flex size-10 items-center justify-center rounded-md text-neutral-500 opacity-100 transition-colors hover:bg-neutral-100 hover:text-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 sm:size-8 sm:opacity-0 sm:group-hover:opacity-100"
         aria-label={`Open actions for ${document.title}`}
         aria-expanded={isOpen}
         onClick={(event) => {
@@ -180,7 +188,7 @@ function DocumentActionMenu({
           className="absolute right-0 top-9 z-30 w-40 rounded-lg border border-neutral-200 bg-white p-1 shadow-lg"
           onClick={(event) => event.stopPropagation()}
         >
-          {documentActions.map((action) => {
+          {visibleActions.map((action) => {
             const Icon = action.icon;
             const isDelete = action.value === "delete";
 
@@ -208,19 +216,21 @@ function DocumentActionMenu({
 
 function DocumentCard({
   document,
+  isOwner,
   isMenuOpen,
   onOpen,
   onMenuToggle,
   onAction,
 }: {
   document: Document;
+  isOwner: boolean;
   isMenuOpen: boolean;
   onOpen: (documentId: string) => void;
   onMenuToggle: (documentId: string) => void;
   onAction: (action: DocumentAction, document: Document) => void;
 }) {
   return (
-    <article className="group rounded-lg border border-neutral-200 bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-md">
+    <article className="group rounded-lg border border-neutral-200 bg-white p-4 shadow-sm transition-all hover:border-neutral-300 hover:shadow-md sm:hover:-translate-y-0.5">
       <div className="flex items-start justify-between gap-3">
         <button
           type="button"
@@ -243,6 +253,7 @@ function DocumentCard({
 
         <DocumentActionMenu
           document={document}
+          isOwner={isOwner}
           isOpen={isMenuOpen}
           onToggle={() => onMenuToggle(document.id)}
           onAction={onAction}
@@ -286,17 +297,29 @@ function DocumentCard({
           <Users className="size-3.5" aria-hidden="true" />3 collaborators
         </span>
       </div>
+
+      <div className="mt-3">
+        <span
+          className={
+            isOwner
+              ? "inline-flex rounded-md bg-neutral-950 px-2 py-1 text-xs font-medium text-white"
+              : "inline-flex rounded-md bg-neutral-100 px-2 py-1 text-xs font-medium text-neutral-600"
+          }
+        >
+          {isOwner ? "Owner" : "Shared access"}
+        </span>
+      </div>
     </article>
   );
 }
 
 function LoadingGrid() {
   return (
-    <div className="grid gap-4 xl:grid-cols-3 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-3">
       {Array.from({ length: 6 }).map((_, index) => (
         <div
           key={index}
-          className="h-64 animate-pulse rounded-lg border border-neutral-200 bg-white p-5 shadow-sm"
+          className="h-56 animate-pulse rounded-lg border border-neutral-200 bg-white p-4 shadow-sm sm:h-64 sm:p-5"
         >
           <div className="flex gap-3">
             <div className="size-11 rounded-md bg-neutral-200" />
@@ -315,6 +338,7 @@ function LoadingGrid() {
 
 export default function Home() {
   const router = useRouter();
+  const { user } = useAuth();
   const [documents, setDocuments] = useState<Document[]>([]);
   const [status, setStatus] = useState<DashboardStatus>("loading");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -352,7 +376,9 @@ export default function Home() {
         }
 
         console.error("Failed to fetch documents", error);
-        setErrorMessage("Could not load documents. Check the API server.");
+        setErrorMessage(
+          "Could not load documents. Check that the API server and database are running.",
+        );
         setStatus("error");
       }
     };
@@ -392,13 +418,53 @@ export default function Home() {
       setStatus("ready");
     } catch (error) {
       console.error("Failed to refresh documents", error);
-      setErrorMessage("Could not load documents. Check the API server.");
+      setErrorMessage(
+        "Could not load documents. Check that the API server and database are running.",
+      );
       setStatus("error");
     }
   };
 
-  const handleDocumentAction = (action: DocumentAction, document: Document) => {
+  const handleDocumentAction = async (
+    action: DocumentAction,
+    document: Document,
+  ) => {
     setOpenActionMenuId(null);
+    const isOwner = user?.id === document.ownerId;
+
+    if ((action === "rename" || action === "delete") && !isOwner) {
+      setErrorMessage("Only the document owner can perform this action.");
+      return;
+    }
+
+    if (action === "rename") {
+      router.push(`/documents/${document.id}`);
+      return;
+    }
+
+    if (action === "delete") {
+      const shouldDelete = window.confirm(
+        `Delete "${document.title || "Untitled document"}"?`,
+      );
+
+      if (!shouldDelete) {
+        return;
+      }
+
+      try {
+        await documentApi.deleteDocument(document.id);
+        setDocuments((currentDocuments) =>
+          currentDocuments.filter(
+            (currentDocument) => currentDocument.id !== document.id,
+          ),
+        );
+      } catch (error) {
+        console.error("Failed to delete document", error);
+        setErrorMessage("Could not delete document. Check your permissions.");
+      }
+
+      return;
+    }
 
     if (action === "download") {
       exportAsMarkdown({
@@ -415,7 +481,7 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 text-neutral-950">
+    <div className="min-h-dvh bg-neutral-50 text-neutral-950">
       <WorkspaceHeader
         documentCount={documents.length}
         searchQuery={searchQuery}
@@ -424,7 +490,7 @@ export default function Home() {
         onSearchChange={setSearchQuery}
       />
 
-      <section className="px-4 py-6 sm:px-6 lg:px-8">
+      <section className="mx-auto w-full max-w-screen-2xl px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
         {errorMessage ? (
           <div className="mb-5 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             <AlertCircle
@@ -454,7 +520,7 @@ export default function Home() {
         {status === "loading" ? <LoadingGrid /> : null}
 
         {status === "error" ? (
-          <div className="rounded-lg border border-neutral-200 bg-white p-8 text-center shadow-sm">
+          <div className="rounded-lg border border-neutral-200 bg-white p-6 text-center shadow-sm sm:p-8">
             <div className="mx-auto flex size-12 items-center justify-center rounded-md bg-neutral-100 text-neutral-700">
               <AlertCircle className="size-5" aria-hidden="true" />
             </div>
@@ -462,7 +528,7 @@ export default function Home() {
               Documents could not be loaded
             </h2>
             <p className="mt-2 text-sm text-neutral-500">
-              Start the API server and try again.
+              Start the API server and database, then try again.
             </p>
             <button
               type="button"
@@ -476,7 +542,7 @@ export default function Home() {
         ) : null}
 
         {status === "ready" && documents.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-neutral-300 bg-white p-10 text-center shadow-sm">
+          <div className="rounded-lg border border-dashed border-neutral-300 bg-white p-6 text-center shadow-sm sm:p-10">
             <div className="mx-auto flex size-12 items-center justify-center rounded-md bg-neutral-950 text-white">
               <FileText className="size-5" aria-hidden="true" />
             </div>
@@ -491,7 +557,7 @@ export default function Home() {
         {status === "ready" &&
         documents.length > 0 &&
         filteredDocuments.length === 0 ? (
-          <div className="rounded-lg border border-neutral-200 bg-white p-8 text-center shadow-sm">
+          <div className="rounded-lg border border-neutral-200 bg-white p-6 text-center shadow-sm sm:p-8">
             <div className="mx-auto flex size-12 items-center justify-center rounded-md bg-neutral-100 text-neutral-700">
               <Search className="size-5" aria-hidden="true" />
             </div>
@@ -503,11 +569,12 @@ export default function Home() {
         ) : null}
 
         {status === "ready" && filteredDocuments.length > 0 ? (
-          <div className="grid gap-4 xl:grid-cols-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-3">
             {filteredDocuments.map((document) => (
               <DocumentCard
                 key={document.id}
                 document={document}
+                isOwner={user?.id === document.ownerId}
                 isMenuOpen={openActionMenuId === document.id}
                 onOpen={(documentId) =>
                   router.push(`/documents/${documentId}`)
@@ -517,7 +584,9 @@ export default function Home() {
                     currentDocumentId === documentId ? null : documentId,
                   )
                 }
-                onAction={handleDocumentAction}
+                onAction={(action, selectedDocument) => {
+                  void handleDocumentAction(action, selectedDocument);
+                }}
               />
             ))}
           </div>

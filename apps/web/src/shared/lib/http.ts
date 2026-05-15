@@ -15,4 +15,8 @@ export const http = {
       method: "PATCH",
       body,
     }),
+  delete: <TResponse>(endpoint: string) =>
+    apiClient<TResponse>(endpoint, {
+      method: "DELETE",
+    }),
 };

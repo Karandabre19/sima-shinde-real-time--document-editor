@@ -8,23 +8,16 @@ import ConnectionStatus from "@/components/ConnectionStatus";
 import InlineDocumentTitle from "@/components/InlineDocumentTitle";
 import PresenceAvatars from "@/components/PresenceAvatars";
 import ShareDocumentButton from "@/components/ShareDocumentButton";
+import ShareDocumentModal from "@/components/ShareDocumentModal";
 import Editor from "@/editor/Editor";
 import { documentApi } from "@/features/documents/api/document.api";
+import { setSocketAuthToken } from "@/lib/socket";
+import { useAuth } from "@/providers/AuthProvider";
+import { ApiClientError } from "@/shared/api/client";
 import { documentSocket } from "@/shared/socket/document-socket";
 import { useDocumentStore } from "@/stores/document.store";
 
-const TEMPORARY_USERNAME_PREFIX = "Guest Writer";
-
 type PageStatus = "loading" | "ready" | "error";
-
-const createTemporaryUsername = () => {
-  const randomId =
-    typeof crypto !== "undefined" && "randomUUID" in crypto
-      ? crypto.randomUUID().slice(0, 8)
-      : Math.random().toString(36).slice(2, 10);
-
-  return `${TEMPORARY_USERNAME_PREFIX} ${randomId}`;
-};
 
 const formatSavedAt = (savedAt: string | null) => {
   if (!savedAt) {
@@ -46,8 +39,11 @@ const formatSavedAt = (savedAt: string | null) => {
 export default function DocumentWorkspacePage() {
   const params = useParams<{ id: string }>();
   const documentId = params.id;
-  const [username] = useState(createTemporaryUsername);
+  const { session, user, userDisplayName } = useAuth();
+  const username = userDisplayName ?? user?.email ?? user?.id ?? null;
+  const accessToken = session?.access_token ?? null;
 
+  const ownerId = useDocumentStore((state) => state.ownerId);
   const activeUsers = useDocumentStore((state) => state.activeUsers);
   const isSaving = useDocumentStore((state) => state.isSaving);
   const lastSavedAt = useDocumentStore((state) => state.lastSavedAt);
@@ -60,6 +56,7 @@ export default function DocumentWorkspacePage() {
   const [pageStatus, setPageStatus] = useState<PageStatus>("loading");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const formattedLastSavedAt = formatSavedAt(lastSavedAt);
+  const isOwner = Boolean(user?.id && ownerId === user.id);
   const handleContentChange = useCallback(() => {
     setSavingStatus(true);
   }, [setSavingStatus]);
@@ -109,19 +106,14 @@ export default function DocumentWorkspacePage() {
       documentSocket.off("document:error", handleDocumentError);
       documentSocket.off("document:saved", handleDocumentSaved);
     };
-  }, [
-    documentId,
-    setActiveUsers,
-    setLastSavedAt,
-    setSavingStatus,
-  ]);
+  }, [documentId, setActiveUsers, setLastSavedAt, setSavingStatus]);
 
   useEffect(() => {
     let isMounted = true;
     let hasJoinedDocument = false;
 
     const joinDocumentRoom = () => {
-      if (!isMounted) {
+      if (!isMounted || !username) {
         return;
       }
 
@@ -146,6 +138,17 @@ export default function DocumentWorkspacePage() {
       }
     };
 
+    const handleSocketConnectError = (error: Error) => {
+      console.error("Document socket authentication failed", error);
+
+      if (!isMounted) {
+        return;
+      }
+
+      setErrorMessage("Could not connect to realtime collaboration.");
+      setPageStatus("error");
+    };
+
     const handleSocketReconnect = (attempt: number) => {
       console.info("Document socket reconnected; refreshing room presence", {
         documentId,
@@ -158,9 +161,14 @@ export default function DocumentWorkspacePage() {
     };
 
     const loadDocument = async () => {
+      if (!username || !accessToken) {
+        return;
+      }
+
       try {
         setPageStatus("loading");
         setErrorMessage(null);
+        setSocketAuthToken(accessToken);
 
         const response = await documentApi.getDocumentById(documentId);
 
@@ -170,13 +178,15 @@ export default function DocumentWorkspacePage() {
 
         setDocument({
           documentId: response.data.id,
+          ownerId: response.data.ownerId,
           title: response.data.title,
           content: response.data.content,
         });
 
         if (!documentSocket.connected) {
-          documentSocket.connect();
           documentSocket.once("connect", handleSocketConnect);
+          documentSocket.once("connect_error", handleSocketConnectError);
+          documentSocket.connect();
         } else {
           joinDocumentRoom();
         }
@@ -189,7 +199,12 @@ export default function DocumentWorkspacePage() {
         }
 
         console.error("Failed to load document workspace", error);
-        setErrorMessage("Unable to load this document.");
+        setErrorMessage(
+          error instanceof ApiClientError &&
+            [401, 403, 404].includes(error.status)
+            ? "You do not have access to this document, or it no longer exists."
+            : "Unable to load this document.",
+        );
         setPageStatus("error");
       }
     };
@@ -199,30 +214,40 @@ export default function DocumentWorkspacePage() {
     return () => {
       isMounted = false;
       documentSocket.off("connect", handleSocketConnect);
+      documentSocket.off("connect_error", handleSocketConnectError);
       documentSocket.io.off("reconnect", handleSocketReconnect);
 
-      if (hasJoinedDocument) {
+      if (hasJoinedDocument && username) {
         documentSocket.emit("document:leave", {
           documentId,
           username,
         });
       }
 
+      documentSocket.disconnect();
       resetDocument();
     };
-  }, [documentId, resetDocument, setDocument, username]);
+  }, [accessToken, documentId, resetDocument, setDocument, username]);
 
   if (pageStatus === "loading") {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-neutral-50 px-4 text-neutral-700">
+      <main className="flex min-h-dvh items-center justify-center bg-neutral-50 px-4 text-neutral-700">
         <p className="text-sm font-medium">Loading document...</p>
+      </main>
+    );
+  }
+
+  if (!username) {
+    return (
+      <main className="flex min-h-dvh items-center justify-center bg-neutral-50 px-4 text-neutral-700">
+        <p className="text-sm font-medium">Preparing workspace...</p>
       </main>
     );
   }
 
   if (pageStatus === "error") {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-neutral-50 px-4">
+      <main className="flex min-h-dvh items-center justify-center bg-neutral-50 px-4">
         <div className="w-full max-w-md rounded-lg border border-neutral-200 bg-white p-6 text-center shadow-sm">
           <h1 className="text-lg font-semibold text-neutral-950">
             Document unavailable
@@ -234,26 +259,27 @@ export default function DocumentWorkspacePage() {
   }
 
   return (
-    <main className="min-h-screen bg-neutral-50 text-neutral-950">
-      <header className="sticky top-0 z-20 border-b border-neutral-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+    <main className="min-h-dvh bg-neutral-50 text-neutral-950 [--document-header:8.75rem] [--workspace-header:4.125rem] sm:[--document-header:5.5rem] md:[--workspace-header:0rem]">
+      <header className="sticky top-[65px] z-20 border-b border-neutral-200 bg-white/95 backdrop-blur md:top-0">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4 lg:px-8">
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">
               Document
             </p>
-            <InlineDocumentTitle documentId={documentId} />
+            <InlineDocumentTitle documentId={documentId} canEdit={isOwner} />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-sm">
+          <div className="-mx-1 flex max-w-full items-center gap-2 overflow-x-auto px-1 pb-1 text-sm sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
             <ConnectionStatus />
 
-            <div className="rounded-md border border-neutral-200 bg-neutral-50 px-2.5 py-1.5">
+            <div className="shrink-0 rounded-md border border-neutral-200 bg-neutral-50 px-2.5 py-1.5">
               <PresenceAvatars users={activeUsers} maxVisible={3} />
             </div>
 
             <ShareDocumentButton />
+            <ShareDocumentModal documentId={documentId} isOwner={isOwner} />
 
-            <span className="inline-flex items-center gap-2 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-neutral-700">
+            <span className="inline-flex shrink-0 items-center gap-2 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-neutral-700">
               {isSaving ? (
                 <Loader2
                   className="size-3.5 animate-spin text-neutral-500"

@@ -13,6 +13,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   type FormEvent,
   type ReactNode,
+  Suspense,
   useEffect,
   useMemo,
   useState,
@@ -69,7 +70,11 @@ const authModeCopy: Record<
 const productSignals = ["Live cursors", "Autosave", "Shared drafts"];
 
 const getSafeRedirectPath = (redirectTo: string | null) => {
-  if (!redirectTo || redirectTo === "/auth" || redirectTo.startsWith("/auth?")) {
+  if (
+    !redirectTo ||
+    redirectTo === "/auth" ||
+    redirectTo.startsWith("/auth?")
+  ) {
     return DASHBOARD_PATH;
   }
 
@@ -104,9 +109,7 @@ function BrandMark({ compact = false }: { compact?: boolean }) {
         </p>
         <p
           className={
-            compact
-              ? "text-xs text-neutral-500"
-              : "text-xs text-neutral-400"
+            compact ? "text-xs text-neutral-500" : "text-xs text-neutral-400"
           }
         >
           Collaborative editor
@@ -281,7 +284,7 @@ function MessageBanner({
   );
 }
 
-export default function AuthPage() {
+function AuthPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { loading: authLoading, isAuthenticated } = useAuth();
@@ -357,7 +360,9 @@ export default function AuthPage() {
     }
 
     if (password.length < MIN_PASSWORD_LENGTH) {
-      setAuthError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+      setAuthError(
+        `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`,
+      );
       return;
     }
 
@@ -521,5 +526,19 @@ export default function AuthPage() {
         </div>
       </section>
     </main>
+  );
+}
+
+export default function AuthPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen items-center justify-center bg-neutral-100 px-4 text-neutral-700">
+          <p className="text-sm font-medium">Loading authentication...</p>
+        </main>
+      }
+    >
+      <AuthPageContent />
+    </Suspense>
   );
 }

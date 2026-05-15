@@ -15,7 +15,7 @@ const createFastifyServer = (): FastifyInstance => {
   });
 
   app.register(cors, {
-    origin: env.CLIENT_URL,
+    origin: env.CLIENT_URLS,
     credentials: true,
   });
 

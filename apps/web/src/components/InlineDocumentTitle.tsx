@@ -14,6 +14,7 @@ import { useDocumentStore } from "@/stores/document.store";
 
 type InlineDocumentTitleProps = {
   documentId: string;
+  canEdit: boolean;
   className?: string;
 };
 
@@ -24,6 +25,7 @@ const MAX_TITLE_LENGTH = 100;
 
 export function InlineDocumentTitle({
   documentId,
+  canEdit,
   className = "",
 }: InlineDocumentTitleProps) {
   const title = useDocumentStore((state) => state.title);
@@ -181,21 +183,38 @@ export function InlineDocumentTitle({
       ) : (
         <button
           type="button"
-          onClick={() => setIsEditing(true)}
-          className="group/title flex max-w-xl items-center gap-2 rounded-md text-left outline-none transition focus-visible:ring-4 focus-visible:ring-neutral-950/10"
-          aria-label="Edit document title"
+          onClick={() => {
+            if (canEdit) {
+              setIsEditing(true);
+            }
+          }}
+          className={
+            canEdit
+              ? "group/title flex max-w-xl items-center gap-2 rounded-md text-left outline-none transition focus-visible:ring-4 focus-visible:ring-neutral-950/10"
+              : "flex max-w-xl cursor-default items-center gap-2 rounded-md text-left"
+          }
+          aria-label={canEdit ? "Edit document title" : "Document title"}
+          disabled={!canEdit}
         >
           <span className="truncate text-xl font-semibold text-neutral-950 sm:text-2xl">
             {displayTitle}
           </span>
-          <Pencil
-            className="size-4 shrink-0 text-neutral-400 opacity-0 transition group-hover/title:opacity-100 group-focus-visible/title:opacity-100"
-            aria-hidden="true"
-          />
+          {canEdit ? (
+            <Pencil
+              className="size-4 shrink-0 text-neutral-400 opacity-0 transition group-hover/title:opacity-100 group-focus-visible/title:opacity-100"
+              aria-hidden="true"
+            />
+          ) : null}
         </button>
       )}
 
-      {!isEditing && saveStatus !== "idle" ? (
+      {!canEdit ? (
+        <p className="mt-1 text-xs font-medium text-neutral-500">
+          Shared editing access
+        </p>
+      ) : null}
+
+      {canEdit && !isEditing && saveStatus !== "idle" ? (
         <TitleSaveStatusMessage
           status={saveStatus}
           errorMessage={errorMessage}

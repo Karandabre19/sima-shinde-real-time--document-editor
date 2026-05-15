@@ -9,9 +9,10 @@ import { useAuth } from "@/providers/AuthProvider";
 
 type UserMenuProps = {
   className?: string;
+  compact?: boolean;
 };
 
-export function UserMenu({ className = "" }: UserMenuProps) {
+export function UserMenu({ className = "", compact = false }: UserMenuProps) {
   const router = useRouter();
   const { user, userDisplayName, userInitials } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
@@ -77,7 +78,11 @@ export function UserMenu({ className = "" }: UserMenuProps) {
     <div ref={menuRef} className={`relative ${className}`}>
       <button
         type="button"
-        className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white p-1 pr-3 text-left shadow-sm transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950"
+        className={
+          compact
+            ? "inline-flex size-10 items-center justify-center rounded-full border border-neutral-200 bg-white p-1 text-left shadow-sm transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950"
+            : "inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white p-1 pr-3 text-left shadow-sm transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950"
+        }
         aria-haspopup="menu"
         aria-expanded={isOpen}
         onClick={() => {
@@ -88,14 +93,20 @@ export function UserMenu({ className = "" }: UserMenuProps) {
         <span className="flex size-8 items-center justify-center rounded-full bg-neutral-950 text-xs font-semibold text-white">
           {initials}
         </span>
-        <span className="hidden max-w-32 truncate text-sm font-medium text-neutral-700 sm:inline">
-          {name}
-        </span>
+        {!compact ? (
+          <span className="hidden max-w-32 truncate text-sm font-medium text-neutral-700 sm:inline">
+            {name}
+          </span>
+        ) : null}
       </button>
 
       {isOpen ? (
         <div
-          className="absolute right-0 top-12 z-40 w-72 rounded-xl border border-neutral-200 bg-white p-2 shadow-xl shadow-neutral-200/70"
+          className={
+            compact
+              ? "absolute bottom-12 left-0 z-40 w-72 rounded-xl border border-neutral-200 bg-white p-2 shadow-xl shadow-neutral-200/70"
+              : "absolute right-0 top-12 z-40 w-72 rounded-xl border border-neutral-200 bg-white p-2 shadow-xl shadow-neutral-200/70"
+          }
           role="menu"
         >
           <div className="rounded-lg bg-neutral-50 p-3">

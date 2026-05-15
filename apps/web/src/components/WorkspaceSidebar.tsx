@@ -254,7 +254,7 @@ function SidebarContent({
   ]);
 
   return (
-    <div className="flex min-h-full flex-col">
+    <div className="flex min-h-full min-w-0 flex-col">
       {showBrand ? <WorkspaceBrand onNavigate={onNavigate} /> : null}
 
       <div className={showBrand ? "mt-6" : ""}>
@@ -271,7 +271,7 @@ function SidebarContent({
         <WorkspaceNavigation pathname={pathname} onNavigate={onNavigate} />
       </div>
 
-      <div className="mt-7 min-h-0 flex-1">
+      <div className="mt-7 min-h-0 flex-1 overflow-y-auto pr-1">
         <div className="mb-2 flex items-center justify-between gap-2 px-2">
           <p className="text-xs font-semibold uppercase tracking-wide text-neutral-400">
             Recent
@@ -297,6 +297,88 @@ function SidebarContent({
   );
 }
 
+function CompactWorkspaceRail({ pathname }: { pathname: string }) {
+  const activeDocumentId = useMemo(() => getActiveDocumentId(pathname), [
+    pathname,
+  ]);
+  const documents = useSidebarDocumentStore((state) => state.documents);
+
+  return (
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-20 flex-col items-center border-r border-neutral-200 bg-white/95 px-3 py-4 shadow-sm backdrop-blur md:flex xl:hidden">
+      <Link
+        href="/"
+        className="flex size-11 items-center justify-center rounded-xl bg-neutral-950 text-white shadow-sm outline-none transition hover:bg-neutral-800 focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2"
+        aria-label="Realtime Docs dashboard"
+        title="Realtime Docs"
+      >
+        <FileText className="size-5" aria-hidden="true" />
+      </Link>
+
+      <div className="mt-5">
+        <CreateDocumentModal
+          triggerLabel="Create document"
+          iconOnly
+          className="size-11 rounded-xl p-0"
+        />
+      </div>
+
+      <nav
+        className="mt-6 flex w-full flex-col items-center gap-2"
+        aria-label="Workspace navigation"
+      >
+        {workspaceNavigation.map((item) => {
+          const Icon = item.icon;
+          const isActive = isNavigationActive(pathname, item.href);
+
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={
+                isActive
+                  ? "flex size-11 items-center justify-center rounded-xl bg-neutral-950 text-white shadow-sm"
+                  : "flex size-11 items-center justify-center rounded-xl text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950"
+              }
+              aria-label={item.label}
+              title={item.label}
+            >
+              <Icon className="size-4" aria-hidden="true" />
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div className="mt-6 flex min-h-0 w-full flex-1 flex-col items-center gap-2 overflow-y-auto">
+        {documents.slice(0, RECENT_DOCUMENT_LIMIT).map((document) => {
+          const isActive = document.id === activeDocumentId;
+
+          return (
+            <Link
+              key={document.id}
+              href={`/documents/${document.id}`}
+              className={
+                isActive
+                  ? "flex size-10 items-center justify-center rounded-xl bg-neutral-100 text-neutral-950 ring-1 ring-neutral-200"
+                  : "flex size-10 items-center justify-center rounded-xl text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950"
+              }
+              aria-label={document.title || "Untitled document"}
+              title={document.title || "Untitled document"}
+            >
+              <span className="text-xs font-semibold">
+                {(document.title || "Untitled").slice(0, 1).toUpperCase()}
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+
+      <div className="mt-4 border-t border-neutral-200 pt-4">
+        <UserMenu compact />
+      </div>
+    </aside>
+  );
+}
+
 export function WorkspaceSidebar({ className = "" }: WorkspaceSidebarProps) {
   const pathname = usePathname();
   const fetchRecentDocuments = useSidebarDocumentStore(
@@ -315,12 +397,14 @@ export function WorkspaceSidebar({ className = "" }: WorkspaceSidebarProps) {
   return (
     <>
       <aside
-        className={`fixed inset-y-0 left-0 z-30 hidden w-72 border-r border-neutral-200 bg-white/95 px-5 py-6 shadow-sm backdrop-blur lg:block ${className}`}
+        className={`fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r border-neutral-200 bg-white/95 px-5 py-6 shadow-sm backdrop-blur xl:flex ${className}`}
       >
         <SidebarContent pathname={pathname} />
       </aside>
 
-      <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
+      <CompactWorkspaceRail pathname={pathname} />
+
+      <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white/95 px-4 py-3 backdrop-blur md:hidden">
         <div className="flex items-center justify-between gap-3">
           <button
             type="button"
@@ -339,14 +423,14 @@ export function WorkspaceSidebar({ className = "" }: WorkspaceSidebarProps) {
       </header>
 
       {isMobileOpen ? (
-        <div className="fixed inset-0 z-50 lg:hidden">
+        <div className="fixed inset-0 z-50 md:hidden">
           <button
             type="button"
             className="absolute inset-0 bg-black/30 backdrop-blur-sm"
             aria-label="Close workspace sidebar"
             onClick={closeMobileSidebar}
           />
-          <aside className="absolute inset-y-0 left-0 flex w-[min(22rem,88vw)] flex-col border-r border-neutral-200 bg-white px-5 py-5 shadow-2xl">
+          <aside className="absolute inset-y-0 left-0 flex w-[min(22rem,88vw)] flex-col overflow-y-auto border-r border-neutral-200 bg-white px-5 py-5 shadow-2xl">
             <div className="mb-5 flex items-center justify-between gap-3">
               <WorkspaceBrand onNavigate={closeMobileSidebar} />
               <button

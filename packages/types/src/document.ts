@@ -29,6 +29,24 @@ export interface DocumentSavedPayload {
   savedAt: string;
 }
 
+export type DocumentCollaboratorRole = "editor";
+
+export interface DocumentCollaboratorUser {
+  id: string;
+  username: string;
+  email: string | null;
+}
+
+export interface DocumentCollaborator {
+  id: string;
+  documentId: string;
+  userId: string;
+  role: DocumentCollaboratorRole;
+  user: DocumentCollaboratorUser;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface RoomUsersPayload {
   documentId: string;
   users: string[];
