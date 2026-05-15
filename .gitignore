@@ -21,6 +21,11 @@ coverage
 # Vercel
 .vercel
 
+skills
+
+# Agent skills
+.agents/skills/
+
 # Build Outputs
 .next/
 out/
